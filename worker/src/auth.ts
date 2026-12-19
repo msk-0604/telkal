@@ -14,11 +14,17 @@ export type AuthContext = {
 const WINDOW_SECONDS = 15 * 60;
 const MAX_ATTEMPTS_PER_EMAIL = 10;
 const MAX_ATTEMPTS_PER_IP = 50;
+/**
+ * パスワードのみのログインは、短いパスワード（4桁の数字など）でも総当たりされにくいよう、
+ * 24時間で10回までに制限する（成功するとリセット）。
+ */
+const SINGLE_ACCOUNT_WINDOW_SECONDS = 24 * 60 * 60;
+const MAX_ATTEMPTS_SINGLE_ACCOUNT = 10;
 
 /** 固定ウィンドウで試行回数を数え、現在の回数を返す（原子的な UPSERT） */
-async function bumpAttempt(db: D1Database, key: string): Promise<number> {
+async function bumpAttempt(db: D1Database, key: string, windowSeconds = WINDOW_SECONDS): Promise<number> {
   const now = Math.floor(Date.now() / 1000);
-  const expired = now - WINDOW_SECONDS;
+  const expired = now - windowSeconds;
   const row = await db
     .prepare(
       `INSERT INTO login_attempts (key, window_start, count) VALUES (?1, ?2, 1)
@@ -44,8 +50,15 @@ export async function handleLogin(request: Request, env: Env): Promise<Response>
 
   const [ipCount, emailCount] = await Promise.all([
     bumpAttempt(env.DB, `ip:${ip}`),
-    bumpAttempt(env.DB, emailKey),
+    email ? bumpAttempt(env.DB, emailKey) : bumpAttempt(env.DB, emailKey, SINGLE_ACCOUNT_WINDOW_SECONDS),
   ]);
+  if (!email && emailCount > MAX_ATTEMPTS_SINGLE_ACCOUNT) {
+    throw new HttpError(
+      429,
+      "too_many_attempts",
+      "パスワードの間違いが続いたため、ログインを一時的に止めています。しばらく（最大24時間）待ってから再度お試しください",
+    );
+  }
   if (ipCount > MAX_ATTEMPTS_PER_IP || emailCount > MAX_ATTEMPTS_PER_EMAIL) {
     throw new HttpError(429, "too_many_attempts", "ログイン試行回数が多すぎます。15分ほど待ってから再度お試しください");
   }

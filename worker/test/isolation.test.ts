@@ -126,6 +126,33 @@ describe("企業間のデータ分離", () => {
   });
 });
 
+describe("名前検索", () => {
+  it("部分一致・空白の有無に関係なく見つかる", async () => {
+    const a = await call(`/v1/customers?name=${encodeURIComponent("田中")}`, { token: tokenA });
+    expect(a.status).toBe(200);
+    expect(a.body.customers.map((c: any) => c.name)).toContain("田中 一郎");
+    const b = await call(`/v1/customers?name=${encodeURIComponent("田中一郎")}`, { token: tokenA });
+    expect(b.body.customers.map((c: any) => c.name)).toContain("田中 一郎");
+    const c = await call(`/v1/customers?name=${encodeURIComponent("一郎")}`, { token: tokenA });
+    expect(c.body.customers.map((x: any) => x.name)).toContain("田中 一郎");
+  });
+  it("他社の顧客は名前検索でも出ない", async () => {
+    const r = await call(`/v1/customers?name=${encodeURIComponent("別会社")}`, { token: tokenA });
+    expect(r.status).toBe(200);
+    expect(r.body.customers).toEqual([]);
+    const own = await call(`/v1/customers?name=${encodeURIComponent("別会社")}`, { token: tokenB });
+    expect(own.body.customers.map((x: any) => x.name)).toEqual(["別会社の顧客"]);
+  });
+  it("% や _ はワイルドカードとして扱わない", async () => {
+    const r = await call(`/v1/customers?name=${encodeURIComponent("%")}`, { token: tokenA });
+    expect(r.status).toBe(200);
+    expect(r.body.customers).toEqual([]);
+  });
+  it("空の名前は 400", async () => {
+    expect((await call(`/v1/customers?name=${encodeURIComponent("  ")}`, { token: tokenA })).status).toBe(400);
+  });
+});
+
 describe("入力値検証と重複", () => {
   it("不正な電話番号は 400", async () => {
     expect((await call("/v1/customers?phone=123", { token: tokenA })).status).toBe(400);

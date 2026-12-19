@@ -1,7 +1,7 @@
 import type { AuthContext } from "./auth";
 import { HttpError, fieldErrors, json, nowIso, readJson } from "./http";
 import { formatPhoneForDisplay, normalizePhone } from "./phone";
-import { customerCreateSchema, customerUpdateSchema, phoneSearchSchema } from "./schemas";
+import { customerCreateSchema, customerUpdateSchema, nameSearchSchema, phoneSearchSchema } from "./schemas";
 
 type CustomerRow = {
   id: string;
@@ -47,7 +47,30 @@ export async function getCustomerOr404(env: Env, auth: AuthContext, id: string):
   return row;
 }
 
+/** LIKE の特殊文字（% _ \）をそのままの文字として扱う */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+async function searchByName(url: URL, env: Env, auth: AuthContext): Promise<Response> {
+  const parsed = nameSearchSchema.safeParse({ name: url.searchParams.get("name") ?? "" });
+  if (!parsed.success) {
+    throw new HttpError(400, "validation_error", "検索する名前を確認してください", fieldErrors(parsed.error));
+  }
+  // 登録時の空白（「山本 真樹」「山本　真樹」）に関係なく部分一致で探す
+  const { results } = await env.DB.prepare(
+    `SELECT ${CUSTOMER_COLUMNS} FROM customers
+      WHERE organization_id = ?1
+        AND replace(replace(name, ' ', ''), '　', '') LIKE ?2 ESCAPE '\\'
+      ORDER BY name LIMIT 50`,
+  )
+    .bind(auth.organizationId, `%${escapeLike(parsed.data.name)}%`)
+    .all<CustomerRow>();
+  return json({ customers: results.map(toCustomer) });
+}
+
 export async function searchCustomers(url: URL, env: Env, auth: AuthContext): Promise<Response> {
+  if (url.searchParams.has("name")) return searchByName(url, env, auth);
   const parsed = phoneSearchSchema.safeParse({ phone: url.searchParams.get("phone") ?? "" });
   if (!parsed.success) {
     throw new HttpError(400, "validation_error", "電話番号の形式が正しくありません", fieldErrors(parsed.error));

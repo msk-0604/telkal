@@ -47,6 +47,19 @@ export const passwordChangeSchema = z
 
 export const phoneSearchSchema = z.object({ phone: phoneInput });
 
+/** 名前検索：部分一致。空白（半角・全角）は区別しない */
+export const nameSearchSchema = z.object({
+  name: z
+    .string()
+    .transform((v) => v.normalize("NFKC").replace(/\s+/g, ""))
+    .pipe(
+      z
+        .string()
+        .min(1, { error: "検索する名前を入力してください" })
+        .max(50, { error: "名前は50文字以内で入力してください" }),
+    ),
+});
+
 export const customerCreateSchema = z.object({
   name: z
     .string({ error: "顧客名を入力してください" })

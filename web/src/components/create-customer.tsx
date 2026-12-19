@@ -8,7 +8,8 @@ import type { Customer } from "@/lib/types";
 import { CustomerFields, DuplicateWarning, useCustomerForm } from "./customer-form";
 import { Button, Modal } from "./ui";
 
-type Ctx = { openCreate: (phone?: string) => void };
+type Prefill = { phone?: string; name?: string };
+type Ctx = { openCreate: (prefill?: Prefill) => void };
 const CreateCustomerContext = createContext<Ctx | null>(null);
 
 export function useCreateCustomer(): Ctx {
@@ -18,20 +19,20 @@ export function useCreateCustomer(): Ctx {
 }
 
 export function CreateCustomerProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<{ open: boolean; phone: string; key: number }>({ open: false, phone: "", key: 0 });
-  const openCreate = useCallback((phone = "") => setState((s) => ({ open: true, phone, key: s.key + 1 })), []);
+  const [state, setState] = useState<{ open: boolean; prefill: Prefill; key: number }>({ open: false, prefill: {}, key: 0 });
+  const openCreate = useCallback((prefill: Prefill = {}) => setState((s) => ({ open: true, prefill, key: s.key + 1 })), []);
   const close = useCallback(() => setState((s) => ({ ...s, open: false })), []);
   return (
     <CreateCustomerContext value={{ openCreate }}>
       {children}
-      {state.open && <CreateCustomerModal key={state.key} initialPhone={state.phone} onClose={close} />}
+      {state.open && <CreateCustomerModal key={state.key} prefill={state.prefill} onClose={close} />}
     </CreateCustomerContext>
   );
 }
 
-function CreateCustomerModal({ initialPhone, onClose }: { initialPhone: string; onClose: () => void }) {
+function CreateCustomerModal({ prefill, onClose }: { prefill: Prefill; onClose: () => void }) {
   const router = useRouter();
-  const form = useCustomerForm({ name: "", phone: initialPhone, address: "" });
+  const form = useCustomerForm({ name: prefill.name ?? "", phone: prefill.phone ?? "", address: "" });
   const [submitting, setSubmitting] = useState(false);
   // 同じタイミングの連続クリックでも二重送信しないよう、描画を待たずに判定する
   const submitLock = useRef(false);
