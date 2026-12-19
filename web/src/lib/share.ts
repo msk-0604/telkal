@@ -1,5 +1,14 @@
-import { formatYmd, googleMapsUrl } from "./format";
+import { formatYmd } from "./format";
 import type { ConstructionRecord, Customer } from "./types";
+
+/**
+ * 貼り付け用の地図 URL。日本語は記号に変換せずそのまま残して読みやすくする
+ * （URL として壊れる空白や記号だけを変換）。
+ */
+export function readableMapsUrl(address: string): string {
+  const q = address.trim().replace(/[\s#&?%+]/g, (c) => (/\s/.test(c) ? "+" : encodeURIComponent(c)));
+  return `https://maps.google.com/?q=${q}`;
+}
 
 /** LINE やメールに貼り付けるための顧客情報テキスト */
 export function customerShareText(customer: Customer, records: ConstructionRecord[] | null): string {
@@ -9,7 +18,7 @@ export function customerShareText(customer: Customer, records: ConstructionRecor
     `電話番号：${customer.phone}`,
     `住所：${customer.address ?? "未登録"}`,
   ];
-  if (customer.address) lines.push(`地図：${googleMapsUrl(customer.address)}`);
+  if (customer.address) lines.push(`地図：${readableMapsUrl(customer.address)}`);
 
   if (records) {
     lines.push("", `【工事履歴】${records.length}件`);
