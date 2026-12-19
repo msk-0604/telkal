@@ -18,7 +18,14 @@ function sortRecords(list: ConstructionRecord[]): ConstructionRecord[] {
   });
 }
 
-export function RecordsSection({ customer }: { customer: Customer }) {
+export function RecordsSection({
+  customer,
+  onRecordsChange,
+}: {
+  customer: Customer;
+  /** 一覧が変わったら親に知らせる（コピー・LINE 送信の文章に使う） */
+  onRecordsChange?: (records: ConstructionRecord[] | null) => void;
+}) {
   const [records, setRecords] = useState<ConstructionRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -44,11 +51,15 @@ export function RecordsSection({ customer }: { customer: Customer }) {
     return () => ac.abort();
   }, [load]);
 
+  useEffect(() => {
+    onRecordsChange?.(records);
+  }, [records, onRecordsChange]);
+
   const selected = records?.find((r) => r.id === selectedId) ?? null;
 
   return (
     <div className="space-y-4">
-      <Card>
+      <Card className="print:hidden">
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
           <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-800">
             <ClipboardList className="size-5 text-blue-600" aria-hidden />
@@ -132,8 +143,11 @@ export function RecordsSection({ customer }: { customer: Customer }) {
         )}
       </Card>
 
+      {/* 印刷用：工事内容・備考まで含めた一覧 */}
+      {records && <RecordsPrintList records={records} />}
+
       {adding ? (
-        <Card className="p-5 sm:p-6">
+        <Card className="p-5 sm:p-6 print:hidden">
           <h3 className="mb-4 text-lg font-semibold text-slate-800">新しい工事を追加</h3>
           <RecordForm
             mode="create"
@@ -151,7 +165,7 @@ export function RecordsSection({ customer }: { customer: Customer }) {
         <Button
           variant="secondary"
           size="lg"
-          className="w-full border-dashed border-blue-300 text-blue-700 hover:bg-blue-50"
+          className="w-full border-dashed border-blue-300 text-blue-700 hover:bg-blue-50 print:hidden"
           onClick={() => {
             setNotice(null);
             setAdding(true);
@@ -301,5 +315,38 @@ function RecordDialog({
         </div>
       )}
     </Modal>
+  );
+}
+
+function RecordsPrintList({ records }: { records: ConstructionRecord[] }) {
+  return (
+    <section className="hidden print:block">
+      <h2 className="mb-2 border-b border-slate-400 pb-1 text-lg font-bold">工事履歴（{records.length}件）</h2>
+      {records.length === 0 ? (
+        <p className="text-sm">工事履歴はまだありません</p>
+      ) : (
+        <table className="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-slate-400">
+              <th className="w-28 py-1.5 pr-3 align-top font-semibold">工事日</th>
+              <th className="py-1.5 font-semibold">工事名・内容</th>
+            </tr>
+          </thead>
+          <tbody>
+            {records.map((r) => (
+              <tr key={r.id} className="break-inside-avoid border-b border-slate-200">
+                <td className="py-2 pr-3 align-top tabular-nums">{formatYmd(r.constructionDate)}</td>
+                <td className="py-2 align-top">
+                  <p className="font-semibold">{r.title}</p>
+                  {r.address && <p>工事住所：{r.address}</p>}
+                  {r.description && <p className="whitespace-pre-wrap">内容：{r.description}</p>}
+                  {r.notes && <p className="whitespace-pre-wrap">備考：{r.notes}</p>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }

@@ -19,3 +19,20 @@ input[type="date"] {
   appearance: none;
   min-height: 2.75rem;
 }
+
+/* 印刷 */
+@page {
+  size: A4;
+  margin: 14mm 12mm;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

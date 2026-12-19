@@ -132,7 +132,7 @@ export function PhoneSearch() {
 
   return (
     <div className="space-y-5">
-      <Card className="p-5 sm:p-7">
+      <Card className="p-5 sm:p-7 print:hidden">
         <form
           role="search"
           onSubmit={(e) => {
@@ -205,7 +205,7 @@ export function PhoneSearch() {
         {state.kind === "loading" && <Spinner label="検索中" />}
         {state.kind === "error" && <Alert>{state.message}</Alert>}
         {state.kind === "done" && state.customers.length === 0 && (
-          <Card className="px-5 py-8 text-center">
+          <Card className="px-5 py-8 text-center print:hidden">
             <p className="text-lg font-semibold text-slate-800">該当する顧客が見つかりません</p>
             <p className="mt-1 text-sm text-slate-500">
               {state.mode === "phone" ? `${state.query} は登録されていません` : `「${state.query}」を含む名前の顧客は登録されていません`}
@@ -220,7 +220,7 @@ export function PhoneSearch() {
           </Card>
         )}
         {state.kind === "done" && state.customers.length > 1 && (
-          <Card className="mb-5">
+          <Card className="mb-5 print:hidden">
             <p className="border-b border-slate-200 px-5 py-3 text-sm font-medium text-slate-600">
               {state.customers.length}件の顧客が見つかりました。対象の顧客を選択してください。
               {state.mode === "name" && state.customers.length >= 50 && "（50件まで表示しています。名前をもう少し詳しく入力してください）"}

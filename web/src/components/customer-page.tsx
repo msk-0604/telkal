@@ -46,11 +46,15 @@ export function CustomerPage() {
 
   return (
     <div className="space-y-5">
-      <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-700 hover:underline">
+      <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-700 hover:underline print:hidden">
         <ArrowLeft className="size-4" aria-hidden />
         電話番号検索に戻る
       </Link>
-      {created && <Alert tone="success">顧客を登録しました。続けて工事を追加できます。</Alert>}
+      {created && (
+        <div className="print:hidden">
+          <Alert tone="success">顧客を登録しました。続けて工事を追加できます。</Alert>
+        </div>
+      )}
       {error ? (
         <div className="space-y-3">
           <Alert>{error.message}</Alert>

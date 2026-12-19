@@ -5,11 +5,20 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { api } from "@/lib/api-client";
 import { formatDateTime, googleMapsUrl } from "@/lib/format";
-import type { Customer } from "@/lib/types";
+import type { ConstructionRecord, Customer } from "@/lib/types";
 import { CustomerFields, DuplicateWarning, useCustomerForm } from "./customer-form";
+import { ShareActions } from "./share-actions";
 import { Alert, Button, Card } from "./ui";
 
-export function CustomerCard({ customer, onUpdated }: { customer: Customer; onUpdated: (c: Customer) => void }) {
+export function CustomerCard({
+  customer,
+  records,
+  onUpdated,
+}: {
+  customer: Customer;
+  records: ConstructionRecord[] | null;
+  onUpdated: (c: Customer) => void;
+}) {
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -28,7 +37,7 @@ export function CustomerCard({ customer, onUpdated }: { customer: Customer; onUp
   }
 
   return (
-    <Card className="p-5 sm:p-6">
+    <Card className="p-5 sm:p-6 print:border-slate-400">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium text-slate-500">顧客名</p>
@@ -37,6 +46,7 @@ export function CustomerCard({ customer, onUpdated }: { customer: Customer; onUp
         <Button
           variant="secondary"
           size="sm"
+          className="print:hidden"
           onClick={() => {
             setSaved(false);
             setEditing(true);
@@ -48,7 +58,7 @@ export function CustomerCard({ customer, onUpdated }: { customer: Customer; onUp
       </div>
 
       {saved && (
-        <div className="mt-4">
+        <div className="mt-4 print:hidden">
           <Alert tone="success">顧客情報を更新しました</Alert>
         </div>
       )}
@@ -73,7 +83,7 @@ export function CustomerCard({ customer, onUpdated }: { customer: Customer; onUp
                   href={googleMapsUrl(customer.address)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:underline"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:underline print:hidden"
                 >
                   <MapPin className="size-4" aria-hidden />
                   Googleマップで開く
@@ -94,6 +104,10 @@ export function CustomerCard({ customer, onUpdated }: { customer: Customer; onUp
           <dd className="text-sm text-slate-700">{formatDateTime(customer.updatedAt)}</dd>
         </div>
       </dl>
+
+      <div className="mt-5 border-t border-slate-100 pt-4 print:hidden">
+        <ShareActions customer={customer} records={records} />
+      </div>
     </Card>
   );
 }
